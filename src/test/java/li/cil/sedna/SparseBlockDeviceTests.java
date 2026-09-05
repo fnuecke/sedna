@@ -115,6 +115,21 @@ public final class SparseBlockDeviceTests {
     }
 
     @Test
+    public void readSpanningIntoAShadowedBlockReturnsTheShadowedData() throws IOException {
+        final SparseBlockDevice device = multiBlock();
+        final byte[] written = new byte[BLOCK_SIZE];
+        Arrays.fill(written, (byte) 0xAA);
+        device.getOutputStream(BLOCK_SIZE).write(written);
+
+        final byte[] expected = new byte[BLOCK_SIZE * 2];
+        for (int i = 0; i < BLOCK_SIZE; i++) {
+            expected[i] = (byte) i;
+        }
+        System.arraycopy(written, 0, expected, BLOCK_SIZE, BLOCK_SIZE);
+        assertArrayEquals(expected, readFully(device, 0, BLOCK_SIZE * 2));
+    }
+
+    @Test
     public void writesSpanningSeveralBlocksAreStored() throws IOException {
         final SparseBlockDevice device = multiBlock();
 

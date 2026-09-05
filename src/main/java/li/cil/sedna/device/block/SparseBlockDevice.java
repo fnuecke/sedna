@@ -125,14 +125,15 @@ public final class SparseBlockDevice implements BlockDevice {
 
             final int blockIndex = offsetToBlockIndex(offset);
             final byte[] block = blocks.get(blockIndex);
+            final long startOffset = blockIndexToOffset(blockIndex);
+            final int localOffset = (int) (offset - startOffset);
+            // Never read past the current block: the rest of the span may be served by the other side.
+            final int blockCount = blockSize - localOffset;
             if (block != null) {
-                final long startOffset = blockIndexToOffset(blockIndex);
-                final int localOffset = (int) (offset - startOffset);
-                final int blockCount = blockSize - localOffset;
                 readBytes = (int) lowerStream.skip(Math.min(blockCount, len));
                 System.arraycopy(block, localOffset, b, off, readBytes);
             } else {
-                readBytes = lowerStream.read(b, off, len);
+                readBytes = lowerStream.read(b, off, Math.min(blockCount, len));
             }
 
             offset += readBytes;
