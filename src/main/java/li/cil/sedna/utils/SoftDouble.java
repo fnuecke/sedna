@@ -308,8 +308,10 @@ public final class SoftDouble {
         }
 
         if (exponentC == 0) {
-            if (mantissaC == 0) { // a * b + c
-                return normalize(sign, exponent, mantissa1, rm, flags);
+            if (mantissaC == 0) { // a * b + 0
+                // NB: Fold the low word into the sticky bit; dropping it loses the inexactness of
+                //     the product, breaking directed rounding and the inexact flag.
+                return normalize(sign, exponent, mantissa1 | (mantissa0 != 0 ? 1 : 0), rm, flags);
             } else { // subnormal
                 final int shift = subnormalShift(mantissaC);
                 exponentC = 1 - shift;
