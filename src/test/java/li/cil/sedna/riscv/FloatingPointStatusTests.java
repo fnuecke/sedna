@@ -63,6 +63,15 @@ public final class FloatingPointStatusTests {
     }
 
     @Test
+    public void floatingPointCSRReadsTrapWhileFSIsOffEvenWithoutADestination() {
+        // With rs1 = x0 or a zero immediate these do not write the CSR, but they still read it.
+        assertTrapped(csrrs(0, R5CSR.FFLAGS, 0));
+        assertTrapped(csrrc(0, R5CSR.FFLAGS, 0));
+        assertTrapped(csrrsi(0, R5CSR.FFLAGS, 0));
+        assertTrapped(csrrci(0, R5CSR.FFLAGS, 0));
+    }
+
+    @Test
     public void nothingTrapsOnceFSIsEnabled() {
         enableFPU();
 

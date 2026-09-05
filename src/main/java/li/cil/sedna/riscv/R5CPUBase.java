@@ -504,9 +504,15 @@ public abstract class R5CPUBase implements R5CPU {
                 x[rd] = value;
             }
             return exitTrace;
-        } else if (rd != 0) {
+        } else {
+            // NB: Spec says CSRRS/CSRRC (and CSRRSI/CSRRCI with a zero immediate) always read the
+            //     CSR and cause any read side-effects, regardless of rd -- so the access check must
+            //     happen even when rd = 0.
             checkCSR(csr, false);
-            x[rd] = readCSR(csr);
+            final long value = readCSR(csr);
+            if (rd != 0) {
+                x[rd] = value;
+            }
         }
 
         return false;
