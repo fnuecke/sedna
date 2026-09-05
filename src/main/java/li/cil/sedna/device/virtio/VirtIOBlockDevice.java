@@ -95,7 +95,14 @@ public final class VirtIOBlockDevice extends AbstractVirtIODevice implements Ste
     private static final int VIRTQ_REQUEST = 0;
 
     private static final int MAX_SEGMENT_SIZE = 32 * VIRTIO_BLK_SECTOR_SIZE;
-    private static final int MAX_SEGMENT_COUNT = 16;
+
+    // Reported as seg_max. A request chain is a header, the data segments and a status byte, so this is
+    // the longest chain the queue accepts less those two, as qemu reports. Some drivers (NetBSD's ld(4))
+    // treat it as a hard limit, and fail transfers needing more segments.
+    private static final int MAX_SEGMENT_COUNT = AbstractVirtqueue.VIRTQ_MAX_CHAIN_LENGTH - 2;
+
+    // Both copy loops iterate, so this needs no relation to the request size.
+    private static final int COPY_BUFFER_SIZE = 64 * 1024;
 
     // Linux auto-compute needs a decent minimum size or its int division goes zero.
     // At 16 * 63 = 1008 bytes we make sure small devices still show up with at least one cylinder.
@@ -105,7 +112,7 @@ public final class VirtIOBlockDevice extends AbstractVirtIODevice implements Ste
 
     private static final ThreadLocal<ByteBuffer> REQUEST_HEADER_BUFFER = ThreadLocal.withInitial(() ->
         ByteBuffer.allocate(16).order(ByteOrder.LITTLE_ENDIAN));
-    private static final ThreadLocal<byte[]> COPY_BUFFER = ThreadLocal.withInitial(() -> new byte[MAX_SEGMENT_SIZE * MAX_SEGMENT_COUNT]);
+    private static final ThreadLocal<byte[]> COPY_BUFFER = ThreadLocal.withInitial(() -> new byte[COPY_BUFFER_SIZE]);
 
     private BlockDevice block;
     private int remainingByteProcessingQuota;

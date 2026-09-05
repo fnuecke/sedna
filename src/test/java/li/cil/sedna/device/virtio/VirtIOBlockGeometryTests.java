@@ -29,6 +29,7 @@ public final class VirtIOBlockGeometryTests {
     private static final int CYLINDERS_OFFSET = VIRTIO_MMIO_CONFIG + 16;
     private static final int HEADS_OFFSET = VIRTIO_MMIO_CONFIG + 18;
     private static final int SECTORS_OFFSET = VIRTIO_MMIO_CONFIG + 19;
+    private static final int SEG_MAX_OFFSET = VIRTIO_MMIO_CONFIG + 12;
 
     private static final int FLOPPY_CAPACITY = 512 * 1024;
     private static final int HARD_DRIVE_CAPACITY = 8 * 1024 * 1024;
@@ -125,6 +126,12 @@ public final class VirtIOBlockGeometryTests {
         assertEquals(cylinders(device), (int) (word & 0xFFFF));
         assertEquals(16, (int) ((word >>> 16) & 0xFF));
         assertEquals(63, (int) ((word >>> 24) & 0xFF));
+    }
+
+    @Test
+    public void segMaxIsTheQueueChainLengthLessHeaderAndStatus() {
+        assertEquals(AbstractVirtqueue.VIRTQ_MAX_CHAIN_LENGTH - 2,
+            device(HARD_DRIVE_CAPACITY).load(SEG_MAX_OFFSET, Sizes.SIZE_32_LOG2));
     }
 
     // --------------------------------------------------------------------- //

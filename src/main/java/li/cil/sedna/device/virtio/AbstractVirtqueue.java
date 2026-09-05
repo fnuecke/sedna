@@ -11,6 +11,7 @@ import li.cil.sedna.api.memory.MemoryAccessException;
 @Serialized
 abstract class AbstractVirtqueue implements VirtqueueIterator {
     static final int VIRTQ_MAX_QUEUE_SIZE = 256; // Size of descriptor rings.
+    static final int VIRTQ_MAX_CHAIN_LENGTH = 128; // Max chain length because we don't trust drivers.
 
     transient int maxSize = VIRTQ_MAX_QUEUE_SIZE;
 
