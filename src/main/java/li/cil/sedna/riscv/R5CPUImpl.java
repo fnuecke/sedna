@@ -90,7 +90,7 @@ final class R5CPUImpl extends R5CPUBase {
                             }
                         }
                         case 2: {
-                            switch (interpretTrace32$instructionGroup9(inst, pc)) {
+                            switch (interpretTrace32$instructionGroup11(inst, pc)) {
                                 case 0 -> {
                                     pc += 2;
                                     instOffset += 2;
@@ -137,7 +137,7 @@ final class R5CPUImpl extends R5CPUBase {
                             }
                         }
                         case 3: {
-                            switch (interpretTrace32$instructionGroup15(inst, pc)) {
+                            switch (interpretTrace32$instructionGroup17(inst, pc)) {
                                 case 0 -> {
                                     pc += 4;
                                     instOffset += 4;
@@ -334,22 +334,21 @@ final class R5CPUImpl extends R5CPUBase {
     }
 
     private void interpretTrace32$instructionGroup6(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
-        final int rd_rs1 = (((inst >>> 7) & 0x7)) + 8;
         switch (((inst & 0xc00) >>> 10)) {
             case 0: {
-                interpretTrace32$instructionGroup7(inst, pc, rd_rs1);
+                interpretTrace32$instructionGroup7(inst, pc);
                 return;
             }
             case 1: {
-                sraiw(rd_rs1, rd_rs1, ((inst >>> 2) & 0x1f) | ((inst >>> 7) & 0x20));
+                interpretTrace32$instructionGroup9(inst, pc);
                 return;
             }
             case 2: {
-                andi(rd_rs1, rd_rs1, ((inst >>> 2) & 0x1f) | BitUtils.extendSign(((inst >>> 7) & 0x20), 6));
+                andi((((inst >>> 7) & 0x7)) + 8, (((inst >>> 7) & 0x7)) + 8, ((inst >>> 2) & 0x1f) | BitUtils.extendSign(((inst >>> 7) & 0x20), 6));
                 return;
             }
             case 3: {
-                interpretTrace32$instructionGroup8(inst, pc, rd_rs1);
+                interpretTrace32$instructionGroup10(inst, pc);
                 return;
             }
             default:
@@ -357,39 +356,62 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup7(final int inst, final long pc, final int arg0) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
-        if ((inst & 0x107c) == 0x0) {
+    private void interpretTrace32$instructionGroup7(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+        if ((inst & 0x1000) == 0x0) {
+            interpretTrace32$instructionGroup8(inst, pc);
             return;
         }
-        srliw(arg0, arg0, ((inst >>> 2) & 0x1f) | ((inst >>> 7) & 0x20));
+        if ((inst & 0x1000) == 0x1000) {
+            throw illegalInstruction();
+        }
+        throw illegalInstruction();
+    }
+
+    private void interpretTrace32$instructionGroup8(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+        if ((inst & 0x7c) == 0x0) {
+            return;
+        }
+        srliw((((inst >>> 7) & 0x7)) + 8, (((inst >>> 7) & 0x7)) + 8, ((inst >>> 2) & 0x1f));
         return;
     }
 
-    private void interpretTrace32$instructionGroup8(final int inst, final long pc, final int arg0) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup9(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+        if ((inst & 0x1000) == 0x0) {
+            sraiw((((inst >>> 7) & 0x7)) + 8, (((inst >>> 7) & 0x7)) + 8, ((inst >>> 2) & 0x1f));
+            return;
+        }
+        if ((inst & 0x1000) == 0x1000) {
+            throw illegalInstruction();
+        }
+        throw illegalInstruction();
+    }
+
+    private void interpretTrace32$instructionGroup10(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+        final int rd_rs1 = (((inst >>> 7) & 0x7)) + 8;
         final int rs2 = (((inst >>> 2) & 0x7)) + 8;
         switch (((inst & 0x60) >>> 5) | (((inst & 0x1000) >>> 12) << 2)) {
             case 0: {
-                subw(arg0, arg0, rs2);
+                subw(rd_rs1, rd_rs1, rs2);
                 return;
             }
             case 1: {
-                xor(arg0, arg0, rs2);
+                xor(rd_rs1, rd_rs1, rs2);
                 return;
             }
             case 2: {
-                or(arg0, arg0, rs2);
+                or(rd_rs1, rd_rs1, rs2);
                 return;
             }
             case 3: {
-                and(arg0, arg0, rs2);
+                and(rd_rs1, rd_rs1, rs2);
                 return;
             }
             case 4: {
-                subw(arg0, arg0, rs2);
+                subw(rd_rs1, rd_rs1, rs2);
                 return;
             }
             case 5: {
-                addw(arg0, arg0, rs2);
+                addw(rd_rs1, rd_rs1, rs2);
                 return;
             }
             default:
@@ -397,10 +419,10 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private int interpretTrace32$instructionGroup9(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private int interpretTrace32$instructionGroup11(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         switch (((inst & 0xe000) >>> 13)) {
             case 0: {
-                interpretTrace32$instructionGroup10(inst, pc);
+                interpretTrace32$instructionGroup12(inst, pc);
                 return 0;
             }
             case 1: {
@@ -408,7 +430,7 @@ final class R5CPUImpl extends R5CPUBase {
                 return 0;
             }
             case 2: {
-                interpretTrace32$instructionGroup11(inst, pc);
+                interpretTrace32$instructionGroup13(inst, pc);
                 return 0;
             }
             case 3: {
@@ -416,7 +438,7 @@ final class R5CPUImpl extends R5CPUBase {
                 return 0;
             }
             case 4: {
-                return interpretTrace32$instructionGroup12(inst, pc);
+                return interpretTrace32$instructionGroup14(inst, pc);
             }
             case 5: {
                 fsd(2, ((inst >>> 2) & 0x1f), ((inst >>> 1) & 0x1c0) | ((inst >>> 7) & 0x38));
@@ -435,7 +457,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup10(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup12(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0x1000) == 0x0) {
             slliw(((inst >>> 7) & 0x1f), ((inst >>> 7) & 0x1f), ((inst >>> 2) & 0x1f));
             return;
@@ -446,7 +468,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup11(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private void interpretTrace32$instructionGroup13(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         if ((inst & 0xf80) == 0x0) {
             throw illegalInstruction();
         }
@@ -454,17 +476,17 @@ final class R5CPUImpl extends R5CPUBase {
         return;
     }
 
-    private int interpretTrace32$instructionGroup12(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup14(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0x1000) == 0x0) {
-            return interpretTrace32$instructionGroup13(inst, pc);
+            return interpretTrace32$instructionGroup15(inst, pc);
         }
         if ((inst & 0x1000) == 0x1000) {
-            return interpretTrace32$instructionGroup14(inst, pc);
+            return interpretTrace32$instructionGroup16(inst, pc);
         }
         throw illegalInstruction();
     }
 
-    private int interpretTrace32$instructionGroup13(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup15(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0xffc) == 0x0) {
             throw illegalInstruction();
         }
@@ -479,7 +501,7 @@ final class R5CPUImpl extends R5CPUBase {
         return 0;
     }
 
-    private int interpretTrace32$instructionGroup14(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup16(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0xffc) == 0x0) {
             ebreak(pc);
             return 3;
@@ -495,22 +517,22 @@ final class R5CPUImpl extends R5CPUBase {
         return 0;
     }
 
-    private int interpretTrace32$instructionGroup15(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private int interpretTrace32$instructionGroup17(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         switch (((inst & 0x7c) >>> 2)) {
             case 0: {
-                interpretTrace32$instructionGroup16(inst, pc);
-                return 0;
-            }
-            case 1: {
-                interpretTrace32$instructionGroup17(inst, pc);
-                return 0;
-            }
-            case 3: {
                 interpretTrace32$instructionGroup18(inst, pc);
                 return 0;
             }
-            case 4: {
+            case 1: {
                 interpretTrace32$instructionGroup19(inst, pc);
+                return 0;
+            }
+            case 3: {
+                interpretTrace32$instructionGroup20(inst, pc);
+                return 0;
+            }
+            case 4: {
+                interpretTrace32$instructionGroup21(inst, pc);
                 return 0;
             }
             case 5: {
@@ -518,19 +540,19 @@ final class R5CPUImpl extends R5CPUBase {
                 return 0;
             }
             case 8: {
-                interpretTrace32$instructionGroup21(inst, pc);
-                return 0;
-            }
-            case 9: {
-                interpretTrace32$instructionGroup22(inst, pc);
-                return 0;
-            }
-            case 11: {
                 interpretTrace32$instructionGroup23(inst, pc);
                 return 0;
             }
-            case 12: {
+            case 9: {
                 interpretTrace32$instructionGroup24(inst, pc);
+                return 0;
+            }
+            case 11: {
+                interpretTrace32$instructionGroup25(inst, pc);
+                return 0;
+            }
+            case 12: {
+                interpretTrace32$instructionGroup26(inst, pc);
                 return 0;
             }
             case 13: {
@@ -538,27 +560,27 @@ final class R5CPUImpl extends R5CPUBase {
                 return 0;
             }
             case 16: {
-                interpretTrace32$instructionGroup25(inst, pc);
-                return 0;
-            }
-            case 17: {
-                interpretTrace32$instructionGroup26(inst, pc);
-                return 0;
-            }
-            case 18: {
                 interpretTrace32$instructionGroup27(inst, pc);
                 return 0;
             }
-            case 19: {
+            case 17: {
                 interpretTrace32$instructionGroup28(inst, pc);
                 return 0;
             }
-            case 20: {
+            case 18: {
                 interpretTrace32$instructionGroup29(inst, pc);
                 return 0;
             }
+            case 19: {
+                interpretTrace32$instructionGroup30(inst, pc);
+                return 0;
+            }
+            case 20: {
+                interpretTrace32$instructionGroup31(inst, pc);
+                return 0;
+            }
             case 24: {
-                return interpretTrace32$instructionGroup41(inst, pc);
+                return interpretTrace32$instructionGroup43(inst, pc);
             }
             case 25: {
                 if ((inst & 0x7000) == 0x0) {
@@ -572,14 +594,14 @@ final class R5CPUImpl extends R5CPUBase {
                 return 3;
             }
             case 28: {
-                return interpretTrace32$instructionGroup42(inst, pc);
+                return interpretTrace32$instructionGroup44(inst, pc);
             }
             default:
                 throw illegalInstruction();
         }
     }
 
-    private void interpretTrace32$instructionGroup16(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private void interpretTrace32$instructionGroup18(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         final int imm = BitUtils.extendSign(((inst >>> 20) & 0xfff), 12);
         final int rd = ((inst >>> 7) & 0x1f);
         final int rs1 = ((inst >>> 15) & 0x1f);
@@ -609,7 +631,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup17(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private void interpretTrace32$instructionGroup19(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         final int imm = BitUtils.extendSign(((inst >>> 20) & 0xfff), 12);
         final int rd = ((inst >>> 7) & 0x1f);
         final int rs1 = ((inst >>> 15) & 0x1f);
@@ -624,7 +646,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup18(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup20(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0x7000) == 0x0) {
             fence();
             return;
@@ -636,7 +658,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup19(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup21(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rs1 = ((inst >>> 15) & 0x1f);
         switch (((inst & 0x7000) >>> 12)) {
@@ -664,7 +686,7 @@ final class R5CPUImpl extends R5CPUBase {
                 return;
             }
             case 5: {
-                interpretTrace32$instructionGroup20(inst, pc, rd, rs1);
+                interpretTrace32$instructionGroup22(inst, pc, rd, rs1);
                 return;
             }
             case 6: {
@@ -680,7 +702,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup20(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup22(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int shamt = ((inst >>> 20) & 0x1f);
         if ((inst & 0xfe000000) == 0x0) {
             srliw(arg0, arg1, shamt);
@@ -693,7 +715,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup21(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private void interpretTrace32$instructionGroup23(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         final int imm = ((inst >>> 7) & 0x1f) | BitUtils.extendSign(((inst >>> 20) & 0xfe0), 12);
         final int rs1 = ((inst >>> 15) & 0x1f);
         final int rs2 = ((inst >>> 20) & 0x1f);
@@ -715,7 +737,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup22(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private void interpretTrace32$instructionGroup24(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         final int imm = ((inst >>> 7) & 0x1f) | BitUtils.extendSign(((inst >>> 20) & 0xfe0), 12);
         final int rs1 = ((inst >>> 15) & 0x1f);
         final int rs2 = ((inst >>> 20) & 0x1f);
@@ -730,7 +752,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup23(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
+    private void interpretTrace32$instructionGroup25(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException, li.cil.sedna.riscv.exception.R5MemoryAccessException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rs1 = ((inst >>> 15) & 0x1f);
         final int rs2 = ((inst >>> 20) & 0x1f);
@@ -790,7 +812,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup24(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup26(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rs1 = ((inst >>> 15) & 0x1f);
         final int rs2 = ((inst >>> 20) & 0x1f);
@@ -872,7 +894,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup25(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup27(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rm = ((inst >>> 12) & 0x7);
         final int rs1 = ((inst >>> 15) & 0x1f);
@@ -889,7 +911,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup26(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup28(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rm = ((inst >>> 12) & 0x7);
         final int rs1 = ((inst >>> 15) & 0x1f);
@@ -906,7 +928,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup27(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup29(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rm = ((inst >>> 12) & 0x7);
         final int rs1 = ((inst >>> 15) & 0x1f);
@@ -923,7 +945,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup28(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup30(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rm = ((inst >>> 12) & 0x7);
         final int rs1 = ((inst >>> 15) & 0x1f);
@@ -940,7 +962,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup29(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup31(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rd = ((inst >>> 7) & 0x1f);
         final int rs1 = ((inst >>> 15) & 0x1f);
         switch (inst & 0xfe00007f) {
@@ -977,19 +999,19 @@ final class R5CPUImpl extends R5CPUBase {
                 return;
             }
             case 536870995: {
-                interpretTrace32$instructionGroup30(inst, pc, rd, rs1);
-                return;
-            }
-            case 570425427: {
-                interpretTrace32$instructionGroup31(inst, pc, rd, rs1);
-                return;
-            }
-            case 671088723: {
                 interpretTrace32$instructionGroup32(inst, pc, rd, rs1);
                 return;
             }
-            case 704643155: {
+            case 570425427: {
                 interpretTrace32$instructionGroup33(inst, pc, rd, rs1);
+                return;
+            }
+            case 671088723: {
+                interpretTrace32$instructionGroup34(inst, pc, rd, rs1);
+                return;
+            }
+            case 704643155: {
+                interpretTrace32$instructionGroup35(inst, pc, rd, rs1);
                 return;
             }
             case 1073741907: {
@@ -1021,31 +1043,31 @@ final class R5CPUImpl extends R5CPUBase {
                 throw illegalInstruction();
             }
             case -1610612653: {
-                interpretTrace32$instructionGroup34(inst, pc, rd, rs1);
-                return;
-            }
-            case -1577058221: {
-                interpretTrace32$instructionGroup35(inst, pc, rd, rs1);
-                return;
-            }
-            case -1073741741: {
                 interpretTrace32$instructionGroup36(inst, pc, rd, rs1);
                 return;
             }
-            case -1040187309: {
+            case -1577058221: {
                 interpretTrace32$instructionGroup37(inst, pc, rd, rs1);
                 return;
             }
-            case -805306285: {
+            case -1073741741: {
                 interpretTrace32$instructionGroup38(inst, pc, rd, rs1);
                 return;
             }
-            case -771751853: {
+            case -1040187309: {
                 interpretTrace32$instructionGroup39(inst, pc, rd, rs1);
                 return;
             }
-            case -536870829: {
+            case -805306285: {
                 interpretTrace32$instructionGroup40(inst, pc, rd, rs1);
+                return;
+            }
+            case -771751853: {
+                interpretTrace32$instructionGroup41(inst, pc, rd, rs1);
+                return;
+            }
+            case -536870829: {
+                interpretTrace32$instructionGroup42(inst, pc, rd, rs1);
                 return;
             }
             case -503316397: {
@@ -1067,7 +1089,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup30(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup32(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rs2 = ((inst >>> 20) & 0x1f);
         switch (inst & 0xfe00707f) {
             case 536870995: {
@@ -1087,7 +1109,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup31(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup33(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rs2 = ((inst >>> 20) & 0x1f);
         switch (inst & 0xfe00707f) {
             case 570425427: {
@@ -1107,7 +1129,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup32(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup34(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rs2 = ((inst >>> 20) & 0x1f);
         if ((inst & 0x7000) == 0x0) {
             fmin_s(arg0, arg1, rs2);
@@ -1120,7 +1142,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup33(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup35(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rs2 = ((inst >>> 20) & 0x1f);
         if ((inst & 0x7000) == 0x0) {
             fmin_d(arg0, arg1, rs2);
@@ -1133,7 +1155,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup34(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup36(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rs2 = ((inst >>> 20) & 0x1f);
         switch (inst & 0xfe00707f) {
             case -1610612653: {
@@ -1153,7 +1175,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup35(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup37(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rs2 = ((inst >>> 20) & 0x1f);
         switch (inst & 0xfe00707f) {
             case -1577058221: {
@@ -1173,7 +1195,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private void interpretTrace32$instructionGroup36(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup38(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rm = ((inst >>> 12) & 0x7);
         if ((inst & 0x1f00000) == 0x0) {
             fcvt_w_s(arg0, arg1, rm);
@@ -1186,7 +1208,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup37(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup39(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rm = ((inst >>> 12) & 0x7);
         if ((inst & 0x1f00000) == 0x0) {
             fcvt_w_d(arg0, arg1, rm);
@@ -1199,7 +1221,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup38(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup40(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rm = ((inst >>> 12) & 0x7);
         if ((inst & 0x1f00000) == 0x0) {
             fcvt_s_w(arg0, arg1, rm);
@@ -1212,7 +1234,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup39(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup41(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int rm = ((inst >>> 12) & 0x7);
         if ((inst & 0x1f00000) == 0x0) {
             fcvt_d_w(arg0, arg1, rm);
@@ -1225,7 +1247,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private void interpretTrace32$instructionGroup40(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private void interpretTrace32$instructionGroup42(final int inst, final long pc, final int arg0, final int arg1) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0x1f07000) == 0x0) {
             fmv_x_w(arg0, arg1);
             return;
@@ -1237,7 +1259,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private int interpretTrace32$instructionGroup41(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup43(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         final int imm = ((inst << 4) & 0x800) | ((inst >>> 7) & 0x1e) | ((inst >>> 20) & 0x7e0) | BitUtils.extendSign(((inst >>> 19) & 0x1000), 13);
         final int rs1 = ((inst >>> 15) & 0x1f);
         final int rs2 = ((inst >>> 20) & 0x1f);
@@ -1283,10 +1305,10 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private int interpretTrace32$instructionGroup42(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup44(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         switch (((inst & 0x7000) >>> 12)) {
             case 0: {
-                return interpretTrace32$instructionGroup43(inst, pc);
+                return interpretTrace32$instructionGroup45(inst, pc);
             }
             case 1: {
                 if (csrrw(((inst >>> 7) & 0x1f), ((inst >>> 15) & 0x1f), ((inst >>> 20) & 0xfff))) {
@@ -1329,16 +1351,16 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private int interpretTrace32$instructionGroup43(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup45(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0xf80) != 0x0) {
             throw illegalInstruction();
         }
         switch (inst & 0xfe007fff) {
             case 115: {
-                return interpretTrace32$instructionGroup44(inst, pc);
+                return interpretTrace32$instructionGroup46(inst, pc);
             }
             case 268435571: {
-                return interpretTrace32$instructionGroup45(inst, pc);
+                return interpretTrace32$instructionGroup47(inst, pc);
             }
             case 301990003: {
                 if (sfence_vma(((inst >>> 15) & 0x1f), ((inst >>> 20) & 0x1f))) {
@@ -1360,7 +1382,7 @@ final class R5CPUImpl extends R5CPUBase {
         }
     }
 
-    private int interpretTrace32$instructionGroup44(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup46(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0x1ff8000) == 0x0) {
             ecall(pc);
             return 3;
@@ -1372,7 +1394,7 @@ final class R5CPUImpl extends R5CPUBase {
         throw illegalInstruction();
     }
 
-    private int interpretTrace32$instructionGroup45(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
+    private int interpretTrace32$instructionGroup47(final int inst, final long pc) throws li.cil.sedna.riscv.exception.R5IllegalInstructionException {
         if ((inst & 0x1ff8000) == 0x200000) {
             if (sret()) {
                 return 2;

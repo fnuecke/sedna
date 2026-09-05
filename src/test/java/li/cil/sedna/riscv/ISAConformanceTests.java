@@ -9,6 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Corners of individual instructions that the riscv-tests suite run by {@link ISATests} does not reach.
  */
 public final class ISAConformanceTests {
+    private static final long TRAP_VECTOR = Vm.RAM_START + 0x800;
+
+    // x8, which the compressed rd'/rs1' field encodes as 0.
+    private static final int C_RD = 8;
+
     @Test
     public void amoOnAnInaccessiblePageReportsAStoreFaultNotALoadFault() {
         final int megapage = 2 * 1024 * 1024;
@@ -31,5 +36,57 @@ public final class ISAConformanceTests {
         vm.execute(amoswapW(1, 2, 3));
 
         assertEquals(R5.EXCEPTION_STORE_PAGE_FAULT, vm.readCSR(R5CSR.MCAUSE));
+    }
+
+    // On RV32C, C.SRLI/C.SRAI's shift amount is 5 bits; bit 12 (nzuimm[5]) is reserved.
+
+    @Test
+    public void rv32cSrliWithBit12ClearShiftsByTheFiveBitAmount() {
+        final Vm vm = rv32Vm();
+        vm.registers()[C_RD] = 0xFFFFFFFFL;
+        executeCompressed(vm, cShift(/* SRLI */ 0b00, 0, 5));
+
+        assertEquals(0xFFFFFFFFL >>> 5, vm.registers()[C_RD] & 0xFFFFFFFFL);
+    }
+
+    @Test
+    public void rv32cSraiWithBit12ClearShiftsByTheFiveBitAmount() {
+        final Vm vm = rv32Vm();
+        vm.registers()[C_RD] = 0xFFFFFFFFL;
+        executeCompressed(vm, cShift(/* SRAI */ 0b01, 0, 5));
+
+        assertEquals(0xFFFFFFFFL, vm.registers()[C_RD] & 0xFFFFFFFFL);
+    }
+
+    @Test
+    public void rv32cSrliWithBit12SetIsIllegal() {
+        final Vm vm = rv32Vm();
+        assertEquals(TRAP_VECTOR, executeCompressed(vm, cShift(/* SRLI */ 0b00, 1, 5)));
+    }
+
+    @Test
+    public void rv32cSraiWithBit12SetIsIllegal() {
+        final Vm vm = rv32Vm();
+        assertEquals(TRAP_VECTOR, executeCompressed(vm, cShift(/* SRAI */ 0b01, 1, 5)));
+    }
+
+    // --------------------------------------------------------------------- //
+
+    private static Vm rv32Vm() {
+        final Vm vm = Vm.create(4 * 1024);
+        vm.cpu().setXLEN(R5.XLEN_32);
+        vm.writeCSR(R5CSR.MTVEC, TRAP_VECTOR);
+        return vm;
+    }
+
+    // C.SRLI/C.SRAI: 100 <bit12> <funct2> <rd'/rs1'> <shamt[4:0]> 01
+    private static int cShift(final int funct2, final int bit12, final int shamt) {
+        return (0b100 << 13) | (bit12 << 12) | (funct2 << 10) | (shamt << 2) | 0b01;
+    }
+
+    private static long executeCompressed(final Vm vm, final int instruction) {
+        // A C.NOP fills the upper halfword; a single step never reaches it.
+        final int cNop = 0b01;
+        return vm.execute((cNop << 16) | (instruction & 0xFFFF));
     }
 }
