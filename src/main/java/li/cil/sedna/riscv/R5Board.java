@@ -27,6 +27,7 @@ import li.cil.sedna.riscv.exception.R5SystemResetException;
 import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.List;
 import java.util.OptionalLong;
@@ -40,6 +41,10 @@ public final class R5Board implements Board {
 
     private static final long FLASH_ADDRESS = 0x1000L; // R5CPU starts executing at 0x1000.
     private static final int FLASH_SIZE = 0x100; // Just needs to fit "jump to firmware".
+
+    // Seeds the guest's random number generator, which otherwise busy-waits for entropy on first use.
+    private static final int RNG_SEED_SIZE = 64;
+    private static final SecureRandom RNG_SEED_SOURCE = new SecureRandom();
 
     private final MemoryRangeAllocationStrategy allocationStrategy = new R5MemoryRangeAllocationStrategy();
 
@@ -386,6 +391,9 @@ public final class R5Board implements Board {
             root.putChild("chosen", chosen -> chosen
                     .addProp("bootargs", bootargs));
         }
+
+        root.putChild("chosen", chosen -> chosen
+                .addProp("rng-seed", RNG_SEED_SOURCE.longs(RNG_SEED_SIZE / Long.BYTES).boxed().toArray()));
 
         if (firmwareSize > 0) {
             root.putChild("reserved-memory", reserved -> reserved
