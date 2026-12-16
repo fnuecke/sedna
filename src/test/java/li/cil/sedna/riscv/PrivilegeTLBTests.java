@@ -1,5 +1,7 @@
 package li.cil.sedna.riscv;
 
+import li.cil.sedna.api.Sizes;
+import li.cil.sedna.device.memory.Memory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -115,6 +117,25 @@ public final class PrivilegeTLBTests {
         vm.flushPage(SHARED_ADDRESS);
 
         assertEquals(MARKER_REMAPPED, readSharedAddress(), "the remapped page must resolve to its new target");
+    }
+
+    @Test
+    public void switchingXlenDropsTranslationsMadeAtTheOtherWidth() {
+        // The sign-extended form of RAM_START: its own physical address on RV64, RAM_START on RV32.
+        final long alias = 0xFFFF_FFFF_8000_0000L;
+        vm.addDevice(alias, Memory.create(0x1000));
+        vm.store(Vm.RAM_START + 0x400, 0x1111, Sizes.SIZE_32_LOG2);
+        vm.store(alias + 0x400, 0x2222, Sizes.SIZE_32_LOG2);
+
+        vm.registers()[2] = alias;
+        vm.execute(lw(1, 2, 0x400));
+        assertEquals(0x2222, vm.registers()[1]);
+
+        vm.execute(csrrw(0, R5CSR.SEDNA_SWITCH_TO_XLEN32, 0));
+
+        vm.registers()[2] = alias;
+        vm.execute(lw(1, 2, 0x400));
+        assertEquals(0x1111, vm.registers()[1], "an entry made on RV64 answered on RV32");
     }
 
     private long readSharedAddress() {

@@ -241,6 +241,9 @@ public abstract class R5CPUBase implements R5CPU {
                 x[i] = (int) x[i];
             }
         }
+
+        // Translation depends on XLEN, which the TLB tags do not carry.
+        flushTLB();
     }
 
     @Override
