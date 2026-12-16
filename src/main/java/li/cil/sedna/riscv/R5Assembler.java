@@ -496,6 +496,14 @@ public final class R5Assembler {
         return fpType(0b1100000, 0b00000, rs1, rm, rd);
     }
 
+    public static int fcvtLS(final int rd, final int rs1, final int rm) {
+        return fpType(0b1100000, 0b00010, rs1, rm, rd);
+    }
+
+    public static int fcvtLUS(final int rd, final int rs1, final int rm) {
+        return fpType(0b1100000, 0b00011, rs1, rm, rd);
+    }
+
     public static int fcvtLD(final int rd, final int rs1) {
         return fcvtLD(rd, rs1, R5.FCSR_FRM_DYN);
     }

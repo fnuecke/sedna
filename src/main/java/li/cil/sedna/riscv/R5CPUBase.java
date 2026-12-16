@@ -3255,7 +3255,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rm") int rm) throws R5IllegalInstructionException {
         checkFPUEnabled();
         rm = resolveRoundingMode(rm);
-        final long value = fpu32.floatToLong((int) f[rs1], rm);
+        final long value = fpu32.floatToLong(checkFloat(f[rs1]), rm);
         fs = R5.FS_DIRTY;
         if (rd != 0) {
             x[rd] = value;
@@ -3268,7 +3268,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rm") int rm) throws R5IllegalInstructionException {
         checkFPUEnabled();
         rm = resolveRoundingMode(rm);
-        final long value = fpu32.floatToUnsignedLong((int) f[rs1], rm);
+        final long value = fpu32.floatToUnsignedLong(checkFloat(f[rs1]), rm);
         fs = R5.FS_DIRTY;
         if (rd != 0) {
             x[rd] = value;
@@ -3480,7 +3480,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rm") int rm) throws R5IllegalInstructionException {
         checkFPUEnabled();
         rm = resolveRoundingMode(rm);
-        f[rd] = fpu64.floatToDouble((int) f[rs1], rm);
+        f[rd] = fpu64.floatToDouble(checkFloat(f[rs1]), rm);
         fs = R5.FS_DIRTY;
     }
 

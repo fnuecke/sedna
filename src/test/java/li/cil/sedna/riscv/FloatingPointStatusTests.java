@@ -105,6 +105,24 @@ public final class FloatingPointStatusTests {
         assertMarksStateDirty(FCVT_L_D);
     }
 
+    @Test
+    public void conversionsReadAnUnboxedSingleAsNaN() {
+        enableFPU();
+        // 1.0f, but with an upper word that is not all ones, so not NaN-boxed.
+        vm.registers()[2] = 0x3F80_0000L;
+        vm.execute(fmvDX(1, 2));
+
+        vm.execute(fcvtLS(2, 1, R5.FCSR_FRM_RTZ));
+        assertEquals(Long.MAX_VALUE, vm.registers()[2]);
+
+        vm.execute(fcvtLUS(2, 1, R5.FCSR_FRM_RTZ));
+        assertEquals(-1L, vm.registers()[2]);
+
+        vm.execute(fcvtDS(1, 1, R5.FCSR_FRM_RNE));
+        vm.execute(fmvXD(2, 1));
+        assertEquals(0x7FF8_0000_0000_0000L, vm.registers()[2], "expected the canonical NaN");
+    }
+
     private void assertMarksStateDirty(final int instruction) {
         // Reset FS to Initial via a full mstatus write; csrrs cannot lower a Dirty FS.
         vm.writeCSR(R5CSR.MSTATUS, (long) R5.FS_INITIAL << R5.STATUS_FS_SHIFT);
