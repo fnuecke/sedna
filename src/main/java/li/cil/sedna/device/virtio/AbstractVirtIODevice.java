@@ -88,6 +88,8 @@ public abstract class AbstractVirtIODevice implements MemoryMappedDevice, Interr
     private static final int VIRTIO_MMIO_QUEUE_DRIVER_HIGH = 0x094; // W
     private static final int VIRTIO_MMIO_QUEUE_DEVICE_LOW = 0x0A0; // W
     private static final int VIRTIO_MMIO_QUEUE_DEVICE_HIGH = 0x0A4; // W
+    private static final int VIRTIO_MMIO_SHM_LEN_LOW = 0x0B0; // R
+    private static final int VIRTIO_MMIO_SHM_LEN_HIGH = 0x0B4; // R
     private static final int VIRTIO_MMIO_CONFIG_GENERATION = 0x0FC; // R
     private static final int VIRTIO_MMIO_CONFIG = 0x100; // RW
 
@@ -640,6 +642,12 @@ public abstract class AbstractVirtIODevice implements MemoryMappedDevice, Interr
             }
             case VIRTIO_MMIO_CONFIG_GENERATION: {
                 return configGeneration;
+            }
+            case VIRTIO_MMIO_SHM_LEN_LOW:
+            case VIRTIO_MMIO_SHM_LEN_HIGH: {
+                // No device has shared memory regions; all ones is how the spec says a region is absent,
+                // where zero would describe an empty region at address zero.
+                return -1;
             }
         }
 

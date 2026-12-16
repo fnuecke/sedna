@@ -14,6 +14,9 @@ public final class VirtIOFeatureNegotiationTests {
     private static final int VIRTIO_MMIO_DRIVER_FEATURES = 0x020;
     private static final int VIRTIO_MMIO_DRIVER_FEATURES_SEL = 0x024;
     private static final int VIRTIO_MMIO_STATUS = 0x070;
+    private static final int VIRTIO_MMIO_SHM_SEL = 0x0AC;
+    private static final int VIRTIO_MMIO_SHM_LEN_LOW = 0x0B0;
+    private static final int VIRTIO_MMIO_SHM_LEN_HIGH = 0x0B4;
 
     /**
      * Feature bits 32 and up live in the high word, selected by writing 1 to the features select
@@ -72,6 +75,16 @@ public final class VirtIOFeatureNegotiationTests {
 
         assertEquals(0, device.load(VIRTIO_MMIO_STATUS, Sizes.SIZE_32_LOG2) & AbstractVirtIODevice.VIRTIO_STATUS_FEATURES_OK,
                 "device must refuse a driver that does not accept VIRTIO_F_VERSION_1");
+    }
+
+    @Test
+    public void absentSharedMemoryRegionHasAllOnesLength() {
+        final PackedRingDevice device = new PackedRingDevice(new SimpleMemoryMap());
+
+        device.store(VIRTIO_MMIO_SHM_SEL, 0, Sizes.SIZE_32_LOG2);
+
+        assertEquals(-1, (int) device.load(VIRTIO_MMIO_SHM_LEN_LOW, Sizes.SIZE_32_LOG2));
+        assertEquals(-1, (int) device.load(VIRTIO_MMIO_SHM_LEN_HIGH, Sizes.SIZE_32_LOG2));
     }
 
     private static void negotiate(final AbstractVirtIODevice device, final int featuresHigh) {
