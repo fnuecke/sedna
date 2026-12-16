@@ -42,6 +42,10 @@ public final class R5Board implements Board {
     private static final long FLASH_ADDRESS = 0x1000L; // R5CPU starts executing at 0x1000.
     private static final int FLASH_SIZE = 0x100; // Just needs to fit "jump to firmware".
 
+    // Room left after the device tree blob, since firmware may grow it in place: OpenSBI adds its
+    // fixups and, from 1.8 on, 4 KiB of spare space for the kernel by default.
+    private static final int DTB_HEADROOM = 64 * 1024;
+
     // Seeds the guest's random number generator, which otherwise busy-waits for entropy on first use.
     private static final int RNG_SEED_SIZE = 64;
     private static final SecureRandom RNG_SEED_SOURCE = new SecureRandom();
@@ -285,10 +289,12 @@ public final class R5Board implements Board {
         OptionalLong fdtAddress = OptionalLong.empty();
         for (final MemoryMappedDevice device : devices) {
             if (device instanceof PhysicalMemory) {
-                if (device.getLength() >= dtb.length) {
+                if (device.getLength() >= dtb.length + DTB_HEADROOM) {
                     final MappedMemoryRange memoryRange = memoryMap.getMemoryRange(device).orElseThrow(AssertionError::new);
 
-                    final long address = (memoryRange.start + memoryRange.size() - dtb.length) & ~0b111L; // align(8)
+                    // Page aligned, because some guests (NetBSD) reserve the blob in whole pages from its
+                    // start and would otherwise hand out the page holding its tail.
+                    final long address = (memoryRange.start + memoryRange.size() - dtb.length - DTB_HEADROOM) & ~R5.PAGE_ADDRESS_MASK;
                     if (Long.compareUnsigned(address, memoryRange.start) < 0) {
                         continue;
                     }

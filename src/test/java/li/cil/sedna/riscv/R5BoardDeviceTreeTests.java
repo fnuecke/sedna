@@ -16,8 +16,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class R5BoardDeviceTreeTests {
     private static final int MEMORY_SIZE = 4 * 1024 * 1024;
@@ -48,6 +50,18 @@ public final class R5BoardDeviceTreeTests {
         assertNull(buildDeviceTree(0).get("/reserved-memory"));
     }
 
+    @Test
+    public void blobIsPageAlignedWithRoomToGrow() throws Exception {
+        final byte[] tail = readMemoryTail(0);
+        final ByteBuffer buffer = ByteBuffer.wrap(tail);
+        final int offset = findMagic(buffer);
+        final long address = new R5Board().getDefaultProgramStart() + MEMORY_SIZE - tail.length + offset;
+        final int totalSize = buffer.getInt(offset + 4);
+
+        assertEquals(0, address & R5.PAGE_ADDRESS_MASK, "blob must start on a page boundary");
+        assertTrue(tail.length - offset - totalSize >= 64 * 1024, "blob must leave room to grow");
+    }
+
     // --------------------------------------------------------------------- //
 
     private static byte[] cells(final long... values) {
@@ -63,6 +77,10 @@ public final class R5BoardDeviceTreeTests {
      * node path to properties.
      */
     private static Map<String, Map<String, byte[]>> buildDeviceTree(final int firmwareSize) throws MemoryAccessException {
+        return parse(readMemoryTail(firmwareSize));
+    }
+
+    private static byte[] readMemoryTail(final int firmwareSize) throws MemoryAccessException {
         final R5Board board = new R5Board();
         final PhysicalMemory memory = Memory.create(MEMORY_SIZE);
         board.addDevice(board.getDefaultProgramStart(), memory);
@@ -70,13 +88,21 @@ public final class R5BoardDeviceTreeTests {
         board.reset();
         board.initialize();
 
-        // The device tree sits at the aligned top of memory; grab the whole tail.
-        final byte[] data = new byte[64 * 1024];
+        // The device tree sits near the top of memory, below some headroom; grab the whole tail.
+        final byte[] data = new byte[128 * 1024];
         final long start = board.getDefaultProgramStart() + MEMORY_SIZE - data.length;
         for (int i = 0; i < data.length; i++) {
             data[i] = (byte) board.getMemoryMap().load(start + i, Sizes.SIZE_8_LOG2);
         }
-        return parse(data);
+        return data;
+    }
+
+    private static int findMagic(final ByteBuffer buffer) {
+        int offset = 0;
+        while (buffer.getInt(offset) != FDT_MAGIC) {
+            offset += 4;
+        }
+        return offset;
     }
 
     private static final int FDT_MAGIC = 0xD00DFEED;
@@ -87,10 +113,7 @@ public final class R5BoardDeviceTreeTests {
 
     private static Map<String, Map<String, byte[]>> parse(final byte[] data) {
         final ByteBuffer buffer = ByteBuffer.wrap(data);
-        int base = 0;
-        while (buffer.getInt(base) != FDT_MAGIC) {
-            base += 4;
-        }
+        final int base = findMagic(buffer);
 
         final int structure = base + buffer.getInt(base + 8);
         final int strings = base + buffer.getInt(base + 12);
