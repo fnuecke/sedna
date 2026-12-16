@@ -15,6 +15,9 @@ public final class InstructionCounterTests {
 
     private static final int IDLE_CYCLES = 10 * 10_000;
 
+    // Has bits set in both halves, so a read that leaks the upper half on RV32 shows.
+    private static final long RV32_COUNTER = 0x1_8000_0005L;
+
     private Vm vm;
 
     @BeforeEach
@@ -111,5 +114,31 @@ public final class InstructionCounterTests {
         assertTrue(cycle - instret > IDLE_CYCLES / 2,
                 String.format("after idling for ~%d cycles, cycles (%d) must have run far ahead of instructions retired (%d)",
                         IDLE_CYCLES, cycle, instret));
+    }
+
+    @Test
+    public void rv32CounterCSRsShowOnlyTheLowHalf() {
+        vm.cpu().setXLEN(R5.XLEN_32);
+        for (final int csr : new int[]{R5CSR.MCYCLE, R5CSR.MINSTRET, R5CSR.CYCLE, R5CSR.INSTRET, R5CSR.TIME}) {
+            // The read counts itself before reading, so this leaves the counters one short.
+            setCounters(RV32_COUNTER - 1);
+            assertEquals((int) RV32_COUNTER, vm.readCSR(csr), String.format("csr %03x", csr));
+        }
+    }
+
+    @Test
+    public void rv32HighCounterCSRsAreSignExtended() {
+        vm.cpu().setXLEN(R5.XLEN_32);
+        final long value = 0x8000_0001L << 32;
+        for (final int csr : new int[]{R5CSR.MCYCLEH, R5CSR.MINSTRETH, R5CSR.CYCLEH, R5CSR.INSTRETH}) {
+            setCounters(value);
+            assertEquals((int) (value >>> 32), vm.readCSR(csr), String.format("csr %03x", csr));
+        }
+    }
+
+    private void setCounters(final long value) {
+        final R5CPUBase cpu = (R5CPUBase) vm.cpu();
+        cpu.mcycle = value;
+        cpu.minstret = value;
     }
 }

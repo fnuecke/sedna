@@ -706,20 +706,20 @@ public abstract class R5CPUBase implements R5CPU {
 
             //Machine Counter/Timers
             case R5CSR.MCYCLE -> {
-                return mcycle;
+                return counterLow(mcycle);
             }
             case R5CSR.MINSTRET -> {
-                return minstret;
+                return counterLow(minstret);
             }
             // 0xB03: mhpmcounter3, Machine performance-monitoring counter.
             // 0xB04...0xB1F: mhpmcounter4...mhpmcounter31, Machine performance-monitoring counter.
             case R5CSR.MCYCLEH -> {
                 if (xlen != R5.XLEN_32) throw new R5IllegalInstructionException();
-                return mcycle >>> 32;
+                return (int) (mcycle >>> 32);
             }
             case R5CSR.MINSTRETH -> {
                 if (xlen != R5.XLEN_32) throw new R5IllegalInstructionException();
-                return minstret >>> 32;
+                return (int) (minstret >>> 32);
             }
             // 0xB83: mhpmcounter3h, Upper 32 bits of mhpmcounter3, RV32 only.
             // 0xB84...0xB9F: mhpmcounter4h...mhpmcounter31h, Upper 32 bits of mhpmcounter4, RV32 only.
@@ -728,15 +728,15 @@ public abstract class R5CPUBase implements R5CPU {
             case R5CSR.CYCLE -> {
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return mcycle;
+                return counterLow(mcycle);
             }
             case R5CSR.TIME -> {
-                return rtc.getTime();
+                return counterLow(rtc.getTime());
             }
             case R5CSR.INSTRET -> {
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return minstret;
+                return counterLow(minstret);
             }
             // 0xC03 ... 0xC1F: hpmcounter3 ... hpmcounter31
             case R5CSR.CYCLEH -> {
@@ -744,14 +744,14 @@ public abstract class R5CPUBase implements R5CPU {
 
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return mcycle >>> 32;
+                return (int) (mcycle >>> 32);
             }
             case R5CSR.INSTRETH -> {
                 if (xlen != R5.XLEN_32) throw new R5IllegalInstructionException();
 
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return minstret >>> 32;
+                return (int) (minstret >>> 32);
             }
             // 0xC81: timeh
             // 0xC83 ... 0xC9F: hpmcounter3h ... hpmcounter31h
@@ -990,6 +990,11 @@ public abstract class R5CPUBase implements R5CPU {
         }
 
         return false;
+    }
+
+    // Counter CSRs are XLEN wide; on RV32 the upper half is only visible through the *h CSRs.
+    private long counterLow(final long value) {
+        return xlen == R5.XLEN_32 ? (int) value : value;
     }
 
     private void checkCounterAccess(final int bit) throws R5IllegalInstructionException {
