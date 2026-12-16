@@ -22,8 +22,9 @@ public class MemoryMappedDeviceProvider implements DeviceTreeProvider {
         final MemoryMappedDevice mappedDevice = (MemoryMappedDevice) device;
         final Optional<MappedMemoryRange> range = memoryMap.getMemoryRange(mappedDevice);
 
+        // Both as longs: the root node declares two address and two size cells.
         range.ifPresent(r -> node.addProp(DevicePropertyNames.REG,
-                r.address() & 0xFFFFFFFFL,
-                r.size() & 0xFFFFFFFFL));
+                r.address(),
+                (long) r.size()));
     }
 }

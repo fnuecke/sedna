@@ -5,6 +5,7 @@ import li.cil.sedna.api.Sizes;
 import li.cil.sedna.api.device.PhysicalMemory;
 import li.cil.sedna.api.memory.MemoryAccessException;
 import li.cil.sedna.device.memory.Memory;
+import li.cil.sedna.device.serial.UART16550A;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -50,6 +51,19 @@ public final class R5BoardDeviceTreeTests {
     @Test
     public void noFirmwareSizeReservesNothing() throws Exception {
         assertNull(buildDeviceTree(0).get("/reserved-memory"));
+    }
+
+    @Test
+    public void deviceAbove4GiBGetsItsFullAddress() throws Exception {
+        final Map<String, Map<String, byte[]>> tree = parse(readMemoryTail(0, board ->
+                assertTrue(board.addDevice(0x1_0000_0000L, new UART16550A()))));
+
+        final Map<String, byte[]> uart = tree.entrySet().stream()
+                .filter(e -> e.getKey().endsWith("@100000000"))
+                .map(Map.Entry::getValue)
+                .findFirst().orElse(null);
+        assertNotNull(uart, "no node for the device above 4 GiB");
+        assertArrayEquals(cells(1, 0, 0, new UART16550A().getLength()), uart.get("reg"));
     }
 
     @Test
