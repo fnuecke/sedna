@@ -46,6 +46,9 @@ public final class R5Board implements Board {
     // fixups and, from 1.8 on, 4 KiB of spare space for the kernel by default.
     private static final int DTB_HEADROOM = 64 * 1024;
 
+    // Linux's COMMAND_LINE_SIZE on RISC-V; the kernel would truncate anything longer.
+    private static final int MAX_BOOT_ARGUMENTS_LENGTH = 1024;
+
     // Seeds the guest's random number generator, which otherwise busy-waits for entropy on first use.
     private static final int RNG_SEED_SIZE = 64;
     private static final SecureRandom RNG_SEED_SOURCE = new SecureRandom();
@@ -205,7 +208,7 @@ public final class R5Board implements Board {
     }
 
     public void setBootArguments(final String value) {
-        if (value != null && value.length() > 64) {
+        if (value != null && value.length() > MAX_BOOT_ARGUMENTS_LENGTH) {
             throw new IllegalArgumentException();
         }
         this.bootargs = value;

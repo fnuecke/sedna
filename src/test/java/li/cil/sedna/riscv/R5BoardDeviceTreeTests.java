@@ -14,11 +14,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class R5BoardDeviceTreeTests {
@@ -48,6 +50,19 @@ public final class R5BoardDeviceTreeTests {
     @Test
     public void noFirmwareSizeReservesNothing() throws Exception {
         assertNull(buildDeviceTree(0).get("/reserved-memory"));
+    }
+
+    @Test
+    public void bootArgumentsUpToTheKernelLimitReachTheGuest() throws Exception {
+        final String bootargs = "a".repeat(1024);
+        final Map<String, Map<String, byte[]>> tree = parse(readMemoryTail(0, board -> board.setBootArguments(bootargs)));
+
+        assertArrayEquals((bootargs + "\0").getBytes(StandardCharsets.US_ASCII), tree.get("/chosen").get("bootargs"));
+    }
+
+    @Test
+    public void bootArgumentsPastTheKernelLimitAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new R5Board().setBootArguments("a".repeat(1025)));
     }
 
     @Test
@@ -81,10 +96,16 @@ public final class R5BoardDeviceTreeTests {
     }
 
     private static byte[] readMemoryTail(final int firmwareSize) throws MemoryAccessException {
+        return readMemoryTail(firmwareSize, board -> {
+        });
+    }
+
+    private static byte[] readMemoryTail(final int firmwareSize, final Consumer<R5Board> setup) throws MemoryAccessException {
         final R5Board board = new R5Board();
         final PhysicalMemory memory = Memory.create(MEMORY_SIZE);
         board.addDevice(board.getDefaultProgramStart(), memory);
         board.setFirmwareSize(firmwareSize);
+        setup.accept(board);
         board.reset();
         board.initialize();
 
