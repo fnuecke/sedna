@@ -14,7 +14,6 @@ import java.util.NoSuchElementException;
  */
 @Serialized
 final class SplitVirtqueue extends AbstractVirtqueue {
-    private static final int VIRTQ_MAX_CHAIN_LENGTH = 128; // Max chain length because we don't trust drivers.
     private static final int VIRTQ_MAX_CHAIN_BYTES = 1024 * 1024; // Max total chain length in bytes, for the same reason.
 
     private static final int VIRTQ_DESC_TABLE_STRIDE = 16;

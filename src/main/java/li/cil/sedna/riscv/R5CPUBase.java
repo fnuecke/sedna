@@ -241,6 +241,9 @@ public abstract class R5CPUBase implements R5CPU {
                 x[i] = (int) x[i];
             }
         }
+
+        // Translation depends on XLEN, which the TLB tags do not carry.
+        flushTLB();
     }
 
     @Override
@@ -504,9 +507,15 @@ public abstract class R5CPUBase implements R5CPU {
                 x[rd] = value;
             }
             return exitTrace;
-        } else if (rd != 0) {
+        } else {
+            // NB: Spec says CSRRS/CSRRC (and CSRRSI/CSRRCI with a zero immediate) always read the
+            //     CSR and cause any read side-effects, regardless of rd -- so the access check must
+            //     happen even when rd = 0.
             checkCSR(csr, false);
-            x[rd] = readCSR(csr);
+            final long value = readCSR(csr);
+            if (rd != 0) {
+                x[rd] = value;
+            }
         }
 
         return false;
@@ -700,20 +709,20 @@ public abstract class R5CPUBase implements R5CPU {
 
             //Machine Counter/Timers
             case R5CSR.MCYCLE -> {
-                return mcycle;
+                return counterLow(mcycle);
             }
             case R5CSR.MINSTRET -> {
-                return minstret;
+                return counterLow(minstret);
             }
             // 0xB03: mhpmcounter3, Machine performance-monitoring counter.
             // 0xB04...0xB1F: mhpmcounter4...mhpmcounter31, Machine performance-monitoring counter.
             case R5CSR.MCYCLEH -> {
                 if (xlen != R5.XLEN_32) throw new R5IllegalInstructionException();
-                return mcycle >>> 32;
+                return (int) (mcycle >>> 32);
             }
             case R5CSR.MINSTRETH -> {
                 if (xlen != R5.XLEN_32) throw new R5IllegalInstructionException();
-                return minstret >>> 32;
+                return (int) (minstret >>> 32);
             }
             // 0xB83: mhpmcounter3h, Upper 32 bits of mhpmcounter3, RV32 only.
             // 0xB84...0xB9F: mhpmcounter4h...mhpmcounter31h, Upper 32 bits of mhpmcounter4, RV32 only.
@@ -722,15 +731,15 @@ public abstract class R5CPUBase implements R5CPU {
             case R5CSR.CYCLE -> {
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return mcycle;
+                return counterLow(mcycle);
             }
             case R5CSR.TIME -> {
-                return rtc.getTime();
+                return counterLow(rtc.getTime());
             }
             case R5CSR.INSTRET -> {
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return minstret;
+                return counterLow(minstret);
             }
             // 0xC03 ... 0xC1F: hpmcounter3 ... hpmcounter31
             case R5CSR.CYCLEH -> {
@@ -738,14 +747,14 @@ public abstract class R5CPUBase implements R5CPU {
 
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return mcycle >>> 32;
+                return (int) (mcycle >>> 32);
             }
             case R5CSR.INSTRETH -> {
                 if (xlen != R5.XLEN_32) throw new R5IllegalInstructionException();
 
                 // counteren[2:0] is IR, TM, CY. As such the bit index matches the masked csr value.
                 checkCounterAccess(csr & 0b11);
-                return minstret >>> 32;
+                return (int) (minstret >>> 32);
             }
             // 0xC81: timeh
             // 0xC83 ... 0xC9F: hpmcounter3h ... hpmcounter31h
@@ -984,6 +993,11 @@ public abstract class R5CPUBase implements R5CPU {
         }
 
         return false;
+    }
+
+    // Counter CSRs are XLEN wide; on RV32 the upper half is only visible through the *h CSRs.
+    private long counterLow(final long value) {
+        return xlen == R5.XLEN_32 ? (int) value : value;
     }
 
     private void checkCounterAccess(final int bit) throws R5IllegalInstructionException {
@@ -1302,6 +1316,25 @@ public abstract class R5CPUBase implements R5CPU {
             }
         } else {
             storeSlow(address, value, sizeLog2);
+        }
+    }
+
+    /**
+     * Validates an AMO's address as a store, before the read-modify-write reads it.
+     * <p>
+     * As per V2p61, AMOs never raise load page faults: an unreadable page is also unwritable, so
+     * the store fault is always the one to report. Without this the load half of the
+     * read-modify-write faults first and reports a load page fault, sending a guest kernel down
+     * its read-fault path for what is, from the guest's point of view, a write.
+     * <p>
+     * A store TLB hit means write permission for the page was already checked, so the common path
+     * costs a hash compare and the walk only happens on a miss.
+     */
+    private void checkAtomicAccess(final long address) throws R5MemoryAccessException {
+        final int index = tlbIndex(address);
+        final long expected = (address & ~R5.PAGE_ADDRESS_MASK) | dataTLBTag;
+        if ((storeTLBHash[index] & ~TLB_DIRECT) != expected) {
+            getPhysicalAddress(address, MemoryAccessType.STORE, false);
         }
     }
 
@@ -2527,6 +2560,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rs1") final int rs1,
                              @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2542,6 +2576,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2557,6 +2592,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2572,6 +2608,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2587,6 +2624,7 @@ public abstract class R5CPUBase implements R5CPU {
                            @Field("rs1") final int rs1,
                            @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2602,6 +2640,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2617,6 +2656,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2632,6 +2672,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rs1") final int rs1,
                              @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2648,6 +2689,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rs1") final int rs1,
                              @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final int a = load32(address);
         final int b = (int) x[rs2];
 
@@ -2698,6 +2740,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rs1") final int rs1,
                              @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2713,6 +2756,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2728,6 +2772,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2743,6 +2788,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2758,6 +2804,7 @@ public abstract class R5CPUBase implements R5CPU {
                            @Field("rs1") final int rs1,
                            @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2773,6 +2820,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2788,6 +2836,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rs1") final int rs1,
                             @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2803,6 +2852,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rs1") final int rs1,
                              @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -2818,6 +2868,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rs1") final int rs1,
                              @Field("rs2") final int rs2) throws R5MemoryAccessException {
         final long address = x[rs1];
+        checkAtomicAccess(address);
         final long a = load64(address);
         final long b = x[rs2];
 
@@ -3207,7 +3258,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rm") int rm) throws R5IllegalInstructionException {
         checkFPUEnabled();
         rm = resolveRoundingMode(rm);
-        final long value = fpu32.floatToLong((int) f[rs1], rm);
+        final long value = fpu32.floatToLong(checkFloat(f[rs1]), rm);
         fs = R5.FS_DIRTY;
         if (rd != 0) {
             x[rd] = value;
@@ -3220,7 +3271,7 @@ public abstract class R5CPUBase implements R5CPU {
                              @Field("rm") int rm) throws R5IllegalInstructionException {
         checkFPUEnabled();
         rm = resolveRoundingMode(rm);
-        final long value = fpu32.floatToUnsignedLong((int) f[rs1], rm);
+        final long value = fpu32.floatToUnsignedLong(checkFloat(f[rs1]), rm);
         fs = R5.FS_DIRTY;
         if (rd != 0) {
             x[rd] = value;
@@ -3432,7 +3483,7 @@ public abstract class R5CPUBase implements R5CPU {
                             @Field("rm") int rm) throws R5IllegalInstructionException {
         checkFPUEnabled();
         rm = resolveRoundingMode(rm);
-        f[rd] = fpu64.floatToDouble((int) f[rs1], rm);
+        f[rd] = fpu64.floatToDouble(checkFloat(f[rs1]), rm);
         fs = R5.FS_DIRTY;
     }
 

@@ -252,9 +252,11 @@ illegal                | 011 0  00010  00000 01   # Reserved
 inst ADDIW  C.ADDI16SP | 011 .  00010  ..... 01 | rd=2 rs1=2 imm=caddi16sp_imm
 nop                    | 011 *  00000  ***** 01   # Hint
 inst LUI    C.LUI      | 011 .  .....  ..... 01 | rd=cr_11_7 imm=clui_imm
-inst SRLIW  C.SRLI     | 100 . 00 ...  ..... 01 | rd=rs1=cr_9_7 shamt=cimmu
+illegal                | 100 1 00 ***  ***** 01   # Reserved: nzuimm[5] (RV128C) must be 0 on RV32C
+inst SRLIW  C.SRLI     | 100 0 00 ...  ..... 01 | rd=rs1=cr_9_7 shamt=cimmslli
 nop                    | 100 0 00 ***  00000 01   # Hint
-inst SRAIW  C.SRAI     | 100 . 01 ...  ..... 01 | rd=rs1=cr_9_7 shamt=cimmu
+illegal                | 100 1 01 ***  ***** 01   # Reserved: nzuimm[5] (RV128C) must be 0 on RV32C
+inst SRAIW  C.SRAI     | 100 0 01 ...  ..... 01 | rd=rs1=cr_9_7 shamt=cimmslli
 inst ANDI   C.ANDI     | 100 . 10 ...  ..... 01 | rd=rs1=cr_9_7 imm=cimmi
 inst SUBW   C.SUB      | 100 0 11 ... 00 ... 01 | rd=rs1=cr_9_7 rs2=cr_4_2
 inst XOR    C.XOR      | 100 0 11 ... 01 ... 01 | rd=rs1=cr_9_7 rs2=cr_4_2

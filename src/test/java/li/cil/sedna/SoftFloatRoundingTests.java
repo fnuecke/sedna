@@ -156,6 +156,48 @@ public final class SoftFloatRoundingTests {
         }
     }
 
+    // With a zero addend, muladd must round the product exactly like mul does; it is the same exact
+    // value. The hand-picked operands make the product itself inexact, which is when it matters.
+    @Test
+    public void fusedMultiplyAddWithZeroAddendRoundsLikeMultiplicationForFloats() {
+        final SoftFloat fpu = new SoftFloat();
+        final Random random = new Random(0x5ca1ab1e);
+        final float[] as = {1.0000001f, 3.0000002f, 0.1f, 7.0f / 3.0f};
+        final float[] bs = {1.0000003f, 5.0000004f, 0.3f, 11.0f / 13.0f};
+
+        for (int i = 0; i < 100_000; i++) {
+            final int a = i < as.length ? Float.floatToRawIntBits(as[i]) : random.nextInt();
+            final int b = i < bs.length ? Float.floatToRawIntBits(bs[i]) : random.nextInt();
+            if (!Float.isFinite(Float.intBitsToFloat(a)) || !Float.isFinite(Float.intBitsToFloat(b))) {
+                continue;
+            }
+            for (final int rm : new int[]{RM_RNE, RM_RTZ, RM_RDN, RM_RUP}) {
+                assertEquals(fpu.mul(a, b, rm), fpu.muladd(a, b, 0, rm),
+                        String.format("fma(%08x, %08x, 0) rm=%d", a, b, rm));
+            }
+        }
+    }
+
+    @Test
+    public void fusedMultiplyAddWithZeroAddendRoundsLikeMultiplicationForDoubles() {
+        final SoftDouble fpu = new SoftDouble();
+        final Random random = new Random(0xf100d);
+        final double[] as = {1.0000000000000002, 3.0000000000000004, 0.1, 7.0 / 3.0};
+        final double[] bs = {1.0000000000000004, 5.0000000000000009, 0.3, 11.0 / 13.0};
+
+        for (int i = 0; i < 100_000; i++) {
+            final long a = i < as.length ? Double.doubleToRawLongBits(as[i]) : random.nextLong();
+            final long b = i < bs.length ? Double.doubleToRawLongBits(bs[i]) : random.nextLong();
+            if (!Double.isFinite(Double.longBitsToDouble(a)) || !Double.isFinite(Double.longBitsToDouble(b))) {
+                continue;
+            }
+            for (final int rm : new int[]{RM_RNE, RM_RTZ, RM_RDN, RM_RUP}) {
+                assertEquals(fpu.mul(a, b, rm), fpu.muladd(a, b, 0, rm),
+                        String.format("fma(%016x, %016x, 0) rm=%d", a, b, rm));
+            }
+        }
+    }
+
     private static void assertFmaMatchesJava(final SoftDouble fpu, final long a, final long b, final long c) {
         final double expected = Math.fma(Double.longBitsToDouble(a), Double.longBitsToDouble(b), Double.longBitsToDouble(c));
         final long actual = fpu.muladd(a, b, c, RM_RNE);

@@ -63,6 +63,15 @@ public final class FloatingPointStatusTests {
     }
 
     @Test
+    public void floatingPointCSRReadsTrapWhileFSIsOffEvenWithoutADestination() {
+        // With rs1 = x0 or a zero immediate these do not write the CSR, but they still read it.
+        assertTrapped(csrrs(0, R5CSR.FFLAGS, 0));
+        assertTrapped(csrrc(0, R5CSR.FFLAGS, 0));
+        assertTrapped(csrrsi(0, R5CSR.FFLAGS, 0));
+        assertTrapped(csrrci(0, R5CSR.FFLAGS, 0));
+    }
+
+    @Test
     public void nothingTrapsOnceFSIsEnabled() {
         enableFPU();
 
@@ -94,6 +103,24 @@ public final class FloatingPointStatusTests {
         assertMarksStateDirty(FEQ_D);
         assertMarksStateDirty(FCVT_W_S);
         assertMarksStateDirty(FCVT_L_D);
+    }
+
+    @Test
+    public void conversionsReadAnUnboxedSingleAsNaN() {
+        enableFPU();
+        // 1.0f, but with an upper word that is not all ones, so not NaN-boxed.
+        vm.registers()[2] = 0x3F80_0000L;
+        vm.execute(fmvDX(1, 2));
+
+        vm.execute(fcvtLS(2, 1, R5.FCSR_FRM_RTZ));
+        assertEquals(Long.MAX_VALUE, vm.registers()[2]);
+
+        vm.execute(fcvtLUS(2, 1, R5.FCSR_FRM_RTZ));
+        assertEquals(-1L, vm.registers()[2]);
+
+        vm.execute(fcvtDS(1, 1, R5.FCSR_FRM_RNE));
+        vm.execute(fmvXD(2, 1));
+        assertEquals(0x7FF8_0000_0000_0000L, vm.registers()[2], "expected the canonical NaN");
     }
 
     private void assertMarksStateDirty(final int instruction) {
